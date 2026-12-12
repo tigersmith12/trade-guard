@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trade Guard · pre-trade safety for Solana swaps</title>
+<style>
+  :root { --bg:#0b0f14; --card:#121821; --line:#1f2a37; --text:#e6edf3; --mute:#8b98a5; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#58a6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:32px 18px 60px; }
+  header { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+  header svg { flex:none; }
+  h1 { font-size:24px; margin:0; letter-spacing:-.01em; }
+  .sub { color:var(--mute); margin:0 0 22px; }
+  form { display:grid; grid-template-columns: 1fr 1fr 110px 90px auto; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  label { display:flex; flex-direction:column; font-size:12px; color:var(--mute); gap:4px; }
+  input, select { background:#0d131b; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; width:100%; }
+  button { background:var(--acc); color:#04121f; border:0; border-radius:8px; padding:0 16px; font-weight:600; font:inherit; font-weight:600; cursor:pointer; align-self:end; height:40px; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor:progress; }
+  .presets { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 18px; }
+  .presets button { height:30px; font-size:13px; padding:0 10px; background:transparent; color:var(--mute); border:1px solid var(--line); font-weight:500; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:12px; }
+  .verdict { display:flex; align-items:center; gap:14px; }
+  .badge { font-weight:800; letter-spacing:.06em; padding:6px 12px; border-radius:8px; font-size:15px; }
+  .ALLOW { background:rgba(63,185,80,.15); color:var(--ok); } .WARN { background:rgba(210,153,34,.15); color:var(--warn); } .BLOCK { background:rgba(248,81,73,.15); color:var(--bad); }
+  .trade { font-size:17px; font-weight:600; }
+  .summary { color:var(--mute); margin-top:6px; }
+  ul { list-style:none; margin:0; padding:0; }
+  li { display:grid; grid-template-columns:22px 1fr; gap:6px; padding:10px 0; border-top:1px solid var(--line); }
+  li:first-child { border-top:0; }
+  .dot { width:10px; height:10px; border-radius:50%; margin-top:7px; }
+  .pass { background:var(--ok); } .warn { background:var(--warn); } .block { background:var(--bad); } .info,.unavailable { background:#3d4b5c; }
+  .t { font-weight:600; } .tag { color:var(--mute); font-weight:500; font-size:12px; border:1px solid var(--line); border-radius:5px; padding:0 5px; margin-right:6px; }
+  .d { color:var(--mute); font-size:14px; }
+  a { color:var(--acc); text-decoration:none; font-size:13px; } a:hover { text-decoration:underline; }
+  .foot { color:var(--mute); font-size:12px; margin-top:16px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  .err { color:var(--bad); }
+  .sim { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:var(--mute); white-space:pre-wrap; margin-top:8px; }
+  @media (max-width:640px) { form { grid-template-columns:1fr 1fr; } form button { grid-column:span 2; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="34" height="34" viewBox="0 0 32 32" aria-label="Trade Guard logo"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2Z" fill="none" stroke="#58a6ff" stroke-width="2.2"/><path d="m10.5 16 4 4 7-8" fill="none" stroke="#3fb950" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>Trade Guard</h1>
+  </header>
+  <p class="sub">Checks a Solana swap against CoinGecko market data and the token's onchain facts before you sign it. Every number links to its source.</p>
+
+  <form id="f">
+    <label>From <input name="from" value="SOL" required /></label>
+    <label>To <input name="to" value="USDC" required /></label>
+    <label>Amount <input name="amount" value="1" inputmode="decimal" required /></label>
+    <label>Slippage <select name="slippage"><option value="50">0.5%</option><option value="100">1%</option><option value="300">3%</option><option value="1000">10%</option></select></label>
+    <button id="go">Check</button>
+  </form>
+  <div class="presets" id="presets">
+    <button data-p="SOL,USDC,1">1 SOL → USDC</button>
+    <button data-p="USDC,JUP,250">250 USDC → JUP</button>
+    <button data-p="USDC,BONK,100">100 USDC → BONK</button>
+    <button data-p="SOL,WIF,2000">2,000 SOL → WIF (size test)</button>
+  </div>
+
+  <div id="out"></div>
+
+  <div class="foot">
+    <span>Price and onchain data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a>. Routes by Jupiter. Mint data from Solana RPC.</span>
+    <span id="mode"></span>
+  </div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+const fmt = (n) => n == null ? 'n/a' : Number(n).toLocaleString('en-US', { maximumSignificantDigits: 6 });
+let last = null, wallet = null;
+
+fetch('/api/health').then(r => r.json()).then(h => $('#mode').textContent = `CoinGecko mode: ${h.coingeckoMode}`).catch(() => {});
+
+$('#presets').addEventListener('click', (e) => {
+  const p = e.target.dataset.p; if (!p) return;
+  const [a, b, c] = p.split(',');
+  $('[name=from]').value = a; $('[name=to]').value = b; $('[name=amount]').value = c;
+  $('#f').requestSubmit();
+});
+
+$('#f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = new URLSearchParams(new FormData(e.target));
+  $('#go').disabled = true; $('#go').textContent = 'Checking…';
+  $('#out').innerHTML = '<div class="card d">Fetching quote, CoinGecko prices and mint data…</div>';
+  try {
+    const r = await (await fetch('/api/check?' + q)).json();
+    if (r.error) throw new Error(r.error);
+    last = { q, r }; render(r);
+  } catch (err) { $('#out').innerHTML = `<div class="card err">${esc(err.message)}</div>`; }
+  finally { $('#go').disabled = false; $('#go').textContent = 'Check'; }
+});
+
+function render(r) {
+  const t = r.trade;
+  const items = r.checks.map(c => `
+    <li><span class="dot ${c.status}"></span><div>
+      <div class="t">${c.token ? `<span class="tag">${esc(c.token)}</span>` : ''}${esc(c.title)}</div>
+      <div class="d">${esc(c.detail)}</div>
+      ${c.evidence ? `<a href="${esc(c.evidence)}" target="_blank" rel="noopener">evidence ↗</a>` : ''}
+    </div></li>`).join('');
+  $('#out').innerHTML = `
+    <div class="card">
+      <div class="verdict"><span class="badge ${r.verdict}">${r.verdict}</span>
+        <div class="trade">${fmt(t.from.amount)} ${esc(t.from.symbol || 'input')} → ${fmt(t.to.quoted)} ${esc(t.to.symbol || 'output')}</div></div>
+      <div class="summary">${esc(r.summary)}</div>
+      <div class="row">
+        <button class="ghost" id="wbtn">${wallet ? 'Simulate for ' + wallet.slice(0,4) + '…' + wallet.slice(-4) : 'Connect Phantom to simulate'}</button>
+        <span class="d">${r.meta.ms} ms · checked ${new Date(r.meta.checkedAt).toLocaleTimeString()}</span>
+      </div>
+      <div id="sim"></div>
+    </div>
+    <div class="card"><ul>${items}</ul></div>`;
+  $('#wbtn').onclick = simulate;
+}
+
+async function simulate() {
+  try {
+    if (!wallet) {
+      const p = window.phantom?.solana || window.solana;
+      if (!p?.isPhantom) { $('#sim').innerHTML = '<div class="sim">Phantom not found. Install it from phantom.com, or use the CLI: trade-guard swap … --wallet &lt;pubkey&gt;</div>'; return; }
+      wallet = (await p.connect()).publicKey.toString();
+    }
+    $('#sim').innerHTML = '<div class="sim">Building and simulating on Solana…</div>';
+    const q = new URLSearchParams(last.q); q.set('wallet', wallet);
+    const r = await (await fetch('/api/swap?' + q)).json();
+    if (r.error) throw new Error(r.error);
+    const s = r.simulation;
+    $('#sim').innerHTML = `<div class="sim">Action: ${esc(r.action.toUpperCase())} · ${esc(r.reason || '')}${s ? `\nSimulation: ${s.ok ? 'ok' : 'failed ' + esc(JSON.stringify(s.err))}${s.unitsConsumed ? ' · ' + s.unitsConsumed + ' CU' : ''}` : ''}</div>`;
+    $('#wbtn').textContent = 'Simulate for ' + wallet.slice(0,4) + '…' + wallet.slice(-4);
+  } catch (err) { $('#sim').innerHTML = `<div class="sim err">${esc(err.message)}</div>`; }
+}
+</script>
+</body>
+</html>
