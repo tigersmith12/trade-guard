@@ -24,7 +24,7 @@ if [ ! -d node_modules ]; then run npm install --no-audit --no-fund; fi
 run npm test
 
 step "npm start   (web demo, running in the background)"
-node src/server.js > /tmp/trade-guard-web.log 2>&1 &
+node src/server.js > "${TMPDIR:-/tmp}/trade-guard-web.log" 2>&1 &
 SERVER_PID=$!
 trap 'kill $SERVER_PID 2>/dev/null' EXIT
 
