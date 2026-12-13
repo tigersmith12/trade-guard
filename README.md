@@ -6,7 +6,21 @@ Before a wallet, bot or AI agent signs a swap, Trade Guard compares the router's
 
 Built for the Long Tail hackathon (CoinGecko API × Superteam), AI Agents track.
 
-> Screenshots: add 2–4 images of the web demo and CLI to a `docs/` folder before submitting.
+## Screenshots
+
+**Terminal (Termux):** setup and tests, a CLI check, and the end of the demo.
+
+![Setup, tests and CLI check](docs/01-setup-and-tests.png)
+![CLI check with evidence](docs/02-cli-check.png)
+![End of the terminal demo](docs/03-terminal-demo-end.png)
+
+**Web demo (phone browser):** the page, the searchable token dropdown, and a verdict.
+
+![Web demo home](docs/04-web-home.png)
+![Token dropdown](docs/05-token-dropdown.png)
+![Checking a swap](docs/07-web-checking.png)
+![Verdict](docs/08-web-verdict.png)
+![Checks and evidence](docs/09-web-checks.png)
 
 ## The problem
 
