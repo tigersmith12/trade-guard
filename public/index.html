@@ -39,6 +39,17 @@
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; }
   .err { color:var(--bad); }
   .sim { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:var(--mute); white-space:pre-wrap; margin-top:8px; }
+  .field { display:flex; flex-direction:column; font-size:12px; color:var(--mute); gap:4px; position:relative; }
+  .pick-btn { background:#0d131b; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; font-weight:500; text-align:left; height:auto; align-self:stretch; width:100%; }
+  .pick-btn:focus { outline:1px solid var(--acc); }
+  .pop { position:absolute; top:100%; left:0; right:0; margin-top:6px; background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,.5); padding:8px; z-index:10; display:none; }
+  .pop.open { display:block; }
+  .psearch { margin-bottom:6px; }
+  .plist { max-height:260px; overflow:auto; }
+  .plist li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px; color:var(--text); font-size:14px; cursor:pointer; border-top:1px solid var(--line); }
+  .plist li:first-child { border-top:0; }
+  .plist li.active, .plist li:hover { background:#0d131b; }
+  .plist .none { color:var(--mute); cursor:default; display:block; }
   @media (max-width:640px) { form { grid-template-columns:1fr 1fr; } form button { grid-column:span 2; } }
 </style>
 </head>
@@ -51,8 +62,24 @@
   <p class="sub">Checks a Solana swap against CoinGecko market data and the token's onchain facts before you sign it. Every number links to its source.</p>
 
   <form id="f">
-    <label>From <input name="from" value="SOL" required /></label>
-    <label>To <input name="to" value="USDC" required /></label>
+<div class="field"><span>From</span>
+      <div class="picker" data-name="from">
+        <button type="button" class="pick-btn" aria-haspopup="listbox">SOL</button>
+        <input type="hidden" name="from" value="SOL" />
+        <div class="pop">
+          <input class="psearch" placeholder="Search token or paste a mint address" autocomplete="off" spellcheck="false" />
+          <ul class="plist" role="listbox"></ul>
+        </div>
+      </div></div>
+    <div class="field"><span>To</span>
+      <div class="picker" data-name="to">
+        <button type="button" class="pick-btn" aria-haspopup="listbox">USDC</button>
+        <input type="hidden" name="to" value="USDC" />
+        <div class="pop">
+          <input class="psearch" placeholder="Search token or paste a mint address" autocomplete="off" spellcheck="false" />
+          <ul class="plist" role="listbox"></ul>
+        </div>
+      </div></div>
     <label>Amount <input name="amount" value="1" inputmode="decimal" required /></label>
     <label>Slippage <select name="slippage"><option value="50">0.5%</option><option value="100">1%</option><option value="300">3%</option><option value="1000">10%</option></select></label>
     <button id="go">Check</button>
@@ -82,9 +109,54 @@ fetch('/api/health').then(r => r.json()).then(h => $('#mode').textContent = `Coi
 $('#presets').addEventListener('click', (e) => {
   const p = e.target.dataset.p; if (!p) return;
   const [a, b, c] = p.split(',');
-  $('[name=from]').value = a; $('[name=to]').value = b; $('[name=amount]').value = c;
+  setPicker('from', a); setPicker('to', b); $('[name=amount]').value = c;
   $('#f').requestSubmit();
 });
+
+let TOKENS = [];
+document.querySelectorAll('.picker').forEach(setupPicker);
+fetch('/api/tokens').then(r => r.json()).then(t => { TOKENS = t; }).catch(() => {});
+
+function setPicker(name, value) {
+  const el = document.querySelector(`.picker[data-name="${name}"]`);
+  const hidden = el.querySelector('input[type=hidden]');
+  hidden.value = value;
+  const hit = TOKENS.find(t => t.mint === value || t.symbol.toUpperCase() === String(value).toUpperCase());
+  el.querySelector('.pick-btn').textContent = hit ? `${hit.symbol} ▾` : `${String(value).slice(0,4)}…${String(value).slice(-4)} ▾`;
+}
+
+function setupPicker(el) {
+  const name = el.dataset.name;
+  const btn = el.querySelector('.pick-btn'), pop = el.querySelector('.pop');
+  const search = el.querySelector('.psearch'), list = el.querySelector('.plist');
+  const isMint = (s) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
+
+  const draw = () => {
+    const raw = search.value.trim(), q = raw.toLowerCase();
+    const rows = TOKENS.filter(t => !q || t.symbol.toLowerCase().includes(q) || t.mint.startsWith(raw));
+    let html = rows.map(t => `<li data-v="${esc(t.mint)}"><b>${esc(t.symbol)}</b><span class="d">${esc(t.mint.slice(0,4))}…${esc(t.mint.slice(-4))}</span></li>`).join('');
+    if (!rows.length && isMint(raw)) html = `<li data-v="${esc(raw)}"><b>Use this mint address</b><span class="d">${esc(raw.slice(0,4))}…${esc(raw.slice(-4))}</span></li>`;
+    if (!rows.length && !isMint(raw)) html = '<li class="none">No match. Paste a Solana mint address to use any token.</li>';
+    list.innerHTML = html;
+    const first = list.querySelector('li[data-v]'); if (first) first.classList.add('active');
+  };
+  const open = () => { document.querySelectorAll('.pop.open').forEach(p => p.classList.remove('open')); pop.classList.add('open'); search.value = ''; draw(); search.focus(); };
+  const close = () => pop.classList.remove('open');
+  const pick = (v) => { setPicker(name, v); close(); };
+
+  btn.addEventListener('click', (e) => { e.stopPropagation(); pop.classList.contains('open') ? close() : open(); });
+  search.addEventListener('input', draw);
+  search.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    if (e.key === 'Enter') { e.preventDefault(); const f = list.querySelector('li[data-v]'); if (f) pick(f.dataset.v); }
+  });
+  list.addEventListener('click', (e) => { const li = e.target.closest('li[data-v]'); if (li) pick(li.dataset.v); });
+  pop.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', close);
+}
+
+setPicker('from', 'SOL');
+setPicker('to', 'USDC');
 
 $('#f').addEventListener('submit', async (e) => {
   e.preventDefault();
