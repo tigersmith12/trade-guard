@@ -29,11 +29,10 @@ Requires Node 20 or newer.
 ```bash
 git clone https://github.com/tigersmith12/trade-guard.git
 cd trade-guard
-npm install
-cp .env.example .env                # then put your CoinGecko key in .env
-export $(grep -v '^#' .env | xargs)
-npm test                            # offline tests, no network or key needed
+./scripts/setup.sh                  # installs, asks for your CoinGecko key (shown as *), runs tests
 ```
+
+The setup script saves the key to a git-ignored `.env` file with owner-only permissions. You can also do it by hand: `cp .env.example .env`, then add the key to `COINGECKO_API_KEY`.
 
 Environment variables (see `.env.example`):
 
