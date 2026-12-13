@@ -57,6 +57,7 @@ globalThis.fetch = async (url, opts = {}) => {
 };
 
 const { checkSwap, toRaw, toUnits } = await import('../src/guard.js');
+const { fmtAmount, renderReport } = await import('../src/format.js');
 const statusOf = (r, id) => r.checks.find(c => c.id === id)?.status;
 
 beforeEach(() => { world = baseWorld(); });
@@ -116,4 +117,20 @@ test('every non-info check carries evidence', async () => {
   world.outAmount = String(10000 * 1e6);
   const r = await checkSwap({ from: 'SOL', to: RUG, amount: 1 });
   for (const c of r.checks.filter(c => c.status !== 'unavailable')) assert.ok(c.evidence, `${c.id} has no evidence`);
+});
+
+test('large amounts never print in exponent notation', () => {
+  // BONK-scale amounts used to render as "3.89918e+8" in the CLI headline.
+  assert.equal(fmtAmount(389_918_000), '389,918,000');
+  assert.equal(fmtAmount(361_500_000_000), '361,500,000,000');
+  assert.equal(fmtAmount(0.0000182), '0.0000182');
+});
+
+test('rendered report is readable for a long-tail token', async () => {
+  world.outAmount = String(10_000 * 1e6);
+  const r = await checkSwap({ from: 'SOL', to: RUG, amount: 1 });
+  delete r.quote;
+  const out = renderReport(r);
+  assert.ok(!/e\+\d/.test(out), `exponent notation leaked into the report:\n${out}`);
+  assert.match(out, /^(ALLOW|WARN|BLOCK)\b/m);
 });

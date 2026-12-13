@@ -1,0 +1,111 @@
+{
+  "verdict": "BLOCK",
+  "summary": "Blocked: Trade is 12.28% of deepest pool.",
+  "trade": {
+    "from": {
+      "mint": "So11111111111111111111111111111111111111112",
+      "symbol": "SOL",
+      "amount": 50,
+      "usd": 7125
+    },
+    "to": {
+      "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "symbol": "BONK",
+      "quoted": 389917582.41758,
+      "minimum": 387967994.50549,
+      "usd": 7096.499999999955
+    },
+    "slippageBps": 50
+  },
+  "checks": [
+    {
+      "id": "price_deviation",
+      "status": "pass",
+      "title": "Quote vs market: -0.40%",
+      "detail": "You pay $7,125 and receive $7,096 at CoinGecko prices.",
+      "evidence": "https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/So11111111111111111111111111111111111111112,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true",
+      "value": -0.4000000000006221
+    },
+    {
+      "id": "fair_value",
+      "status": "info",
+      "title": "Fair output ≈ 391,484,000 BONK",
+      "detail": "Quoted 389,918,000; worst case after 0.5% slippage 387,968,000.",
+      "evidence": "https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/So11111111111111111111111111111111111111112,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true"
+    },
+    {
+      "id": "price_impact",
+      "status": "pass",
+      "title": "Router price impact 0.310%",
+      "detail": "Route: Raydium.",
+      "evidence": "https://lite-api.jup.ag/swap/v1/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&amount=50000000000&slippageBps=50",
+      "value": 0.31
+    },
+    {
+      "id": "price_coverage",
+      "status": "pass",
+      "title": "Priced by CoinGecko",
+      "detail": "BONK = $0.00001820 (coingecko-onchain).",
+      "evidence": "https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true",
+      "token": "BONK"
+    },
+    {
+      "id": "mint_authority",
+      "status": "pass",
+      "title": "Mint authority renounced",
+      "detail": "Supply cannot be inflated.",
+      "evidence": "https://explorer.solana.com/address/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "token": "BONK"
+    },
+    {
+      "id": "freeze_authority",
+      "status": "warn",
+      "title": "Freeze authority is live",
+      "detail": "The issuer can freeze BONK in your wallet, a common honeypot pattern.",
+      "evidence": "https://explorer.solana.com/address/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "token": "BONK"
+    },
+    {
+      "id": "gt_score",
+      "status": "warn",
+      "title": "GT Score 22/100",
+      "detail": "Below your policy minimum of 30.",
+      "evidence": "https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/info",
+      "token": "BONK"
+    },
+    {
+      "id": "holder_concentration",
+      "status": "warn",
+      "title": "Top 10 holders: 61.0%",
+      "detail": "Highly concentrated supply; a few wallets can dump on you (pool and exchange wallets are included).",
+      "evidence": "https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/info",
+      "token": "BONK"
+    },
+    {
+      "id": "pool_share",
+      "status": "block",
+      "title": "Trade is 12.28% of deepest pool",
+      "detail": "SOL / BONK on raydium holds $58,000.",
+      "evidence": "https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/pools?page=1",
+      "token": "BONK"
+    }
+  ],
+  "meta": {
+    "coingeckoMode": "pro",
+    "policy": {
+      "warnDeviationPct": 1.5,
+      "blockDeviationPct": 5,
+      "warnImpactPct": 1,
+      "blockImpactPct": 5,
+      "warnPoolSharePct": 2,
+      "blockPoolSharePct": 10,
+      "minLiquidityUsd": 10000,
+      "minGtScore": 30,
+      "warnTop10HolderPct": 50,
+      "defaultSlippageBps": 50
+    },
+    "ms": 1,
+    "checkedAt": "2026-12-13T00:52:52.068Z",
+    "dataAttribution": "Price and onchain data by CoinGecko (https://www.coingecko.com/en/api)"
+  }
+}

@@ -116,14 +116,20 @@ test/           offline tests with fixtures (ALLOW, WARN, BLOCK cases)
 `agensi/` holds an upload-ready Agent Skill listing for the Agensi marketplace:
 
 ```bash
-bash agensi/build.sh        # → agensi/swap-safety-check.zip
+bash agensi/build.sh            # → agensi/swap-safety-check.zip
+python3 agensi/check.py         # validate frontmatter, limits, zip, assets
 ```
 
 The zip is a single `swap-safety-check/` folder with `SKILL.md` plus `references/`, text
-only, well inside Agensi's 100 file / 5 MB limits. `agensi/SUBMIT.md` has the listing copy
-(name, summary, category, tags, keywords, use cases, long description) to paste into
-https://www.agensi.io/dashboard/submit. The skill wraps the same checks documented above
-and declares every network host it touches in its frontmatter.
+only, well inside Agensi's 100 file / 5 MB limits. `agensi/SUBMIT.md` has every form field
+(name, summary, what it does, buyers, demo session, permissions, FAQ) to paste into
+https://www.agensi.io/dashboard/submit, and `agensi/listing/` has the logo and three
+screenshots rendered from real audit output.
+
+The skill wraps the same checks documented above and declares every network host it
+touches in its frontmatter. Regenerate the demo output and images after changing
+thresholds or report wording: `node agensi/tools/sample-run.mjs && python3
+agensi/tools/render.py`. See `agensi/README.md` for the full layout.
 
 ## Safety notes
 

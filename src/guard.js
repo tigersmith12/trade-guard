@@ -5,10 +5,17 @@ import { config, resolveMint, TRUSTED_AUTHORITY_MINTS, SYMBOL_BY_MINT } from './
 import { getTokenPrices, getTokenInfo, getTopPools, coingeckoMode, hasOnchainAccess } from './coingecko.js';
 import { getMint, getTop10Share } from './solana.js';
 import { getQuote } from './jupiter.js';
+import { fmtAmount } from './format.js';
 
 const P = () => config.policy;
 const ORDER = { pass: 0, info: 0, unavailable: 0, warn: 1, block: 2 };
-const fmtUsd = (n) => (n == null ? 'n/a' : `$${n >= 1000 ? Math.round(n).toLocaleString('en-US') : n.toPrecision(4)}`);
+// Sub-cent prices (long-tail tokens) would otherwise print as 1.820e-5.
+const fmtUsd = (n) => {
+  if (n == null) return 'n/a';
+  if (n >= 1000) return `$${Math.round(n).toLocaleString('en-US')}`;
+  const p = n.toPrecision(4);
+  return `$${p.includes('e') ? n.toFixed(12).replace(/0+$/, '') : p}`;
+};
 const pct = (n) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
 
 function toUnits(raw, decimals) {
@@ -132,7 +139,7 @@ export async function checkSwap({ from, to, amount, slippageBps }) {
       detail: `You pay ${fmtUsd(inUsd)} and receive ${fmtUsd(outUsd)} at CoinGecko prices.` + (st === 'warn' && dev > 0 ? ' A quote far above market usually means a stale or manipulated price.' : ''),
       evidence: pOut.endpoint, value: dev });
     const fair = inUsd / pOut.usd;
-    checks.push({ id: 'fair_value', status: 'info', title: `Fair output ≈ ${fair.toPrecision(6)} ${outTok.symbol || ''}`.trim(), detail: `Quoted ${outUnits.toPrecision(6)}; worst case after ${slippageBps / 100}% slippage ${minUnits.toPrecision(6)}.`, evidence: pIn.endpoint });
+    checks.push({ id: 'fair_value', status: 'info', title: `Fair output ≈ ${fmtAmount(fair)} ${outTok.symbol || ''}`.trim(), detail: `Quoted ${fmtAmount(outUnits)}; worst case after ${slippageBps / 100}% slippage ${fmtAmount(minUnits)}.`, evidence: pIn.endpoint });
   } else {
     checks.push({ id: 'price_deviation', status: 'block', title: 'Cannot compare to market', detail: [prices[inputMint]?.error, prices[outputMint]?.error].filter(Boolean)[0] || 'One side of the trade has no CoinGecko price.', evidence: quoteUrl });
   }

@@ -1,0 +1,34 @@
+$ trade-guard check SOL USDC 1
+
+ALLOW  1 SOL → 142.301 USDC
+Quote matches the market and no token risks were found.
+
+ ✔ Quote vs market: -0.14%
+   You pay $142.5 and receive $142.3 at CoinGecko prices.
+   ↳ https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/So11111111111111111111111111111111111111112,EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true
+ ℹ Fair output ≈ 142.5 USDC
+   Quoted 142.301; worst case after 0.5% slippage 141.589.
+   ↳ https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/So11111111111111111111111111111111111111112,EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true
+ ✔ Router price impact 0.008%
+   Route: Orca.
+   ↳ https://lite-api.jup.ag/swap/v1/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&slippageBps=50
+ ✔ [USDC] Priced by CoinGecko
+   USDC = $1.000 (coingecko-onchain).
+   ↳ https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true
+ ℹ [USDC] Mint authority is live
+   Expected for a regulated stablecoin issuer (BJE5MM…).
+   ↳ https://explorer.solana.com/address/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+ ℹ [USDC] Freeze authority is live
+   Expected for a regulated stablecoin issuer.
+   ↳ https://explorer.solana.com/address/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+ ✔ [USDC] GT Score 98/100
+   CoinGecko/GeckoTerminal trust score is healthy.
+   ↳ https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/info
+ ✔ [USDC] Top 10 holders: 42.0%
+   Supply is reasonably distributed.
+   ↳ https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/info
+ ✔ [USDC] Trade is 0.00% of deepest pool
+   SOL / USDC on orca holds $500,000,000.
+   ↳ https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/pools?page=1
+
+CoinGecko mode: pro · 42 ms · Price and onchain data by CoinGecko (https://www.coingecko.com/en/api)

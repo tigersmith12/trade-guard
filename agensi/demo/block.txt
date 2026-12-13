@@ -1,0 +1,34 @@
+$ trade-guard check SOL BONK 50
+
+BLOCK  50 SOL → 389,918,000 BONK
+Blocked: Trade is 12.28% of deepest pool.
+
+ ✔ Quote vs market: -0.40%
+   You pay $7,125 and receive $7,096 at CoinGecko prices.
+   ↳ https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/So11111111111111111111111111111111111111112,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true
+ ℹ Fair output ≈ 391,484,000 BONK
+   Quoted 389,918,000; worst case after 0.5% slippage 387,968,000.
+   ↳ https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/So11111111111111111111111111111111111111112,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true
+ ✔ Router price impact 0.310%
+   Route: Raydium.
+   ↳ https://lite-api.jup.ag/swap/v1/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&amount=50000000000&slippageBps=50
+ ✔ [BONK] Priced by CoinGecko
+   BONK = $0.00001820 (coingecko-onchain).
+   ↳ https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true
+ ✔ [BONK] Mint authority renounced
+   Supply cannot be inflated.
+   ↳ https://explorer.solana.com/address/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
+ ▲ [BONK] Freeze authority is live
+   The issuer can freeze BONK in your wallet, a common honeypot pattern.
+   ↳ https://explorer.solana.com/address/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
+ ▲ [BONK] GT Score 22/100
+   Below your policy minimum of 30.
+   ↳ https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/info
+ ▲ [BONK] Top 10 holders: 61.0%
+   Highly concentrated supply; a few wallets can dump on you (pool and exchange wallets are included).
+   ↳ https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/info
+ ✖ [BONK] Trade is 12.28% of deepest pool
+   SOL / BONK on raydium holds $58,000.
+   ↳ https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/pools?page=1
+
+CoinGecko mode: pro · 1 ms · Price and onchain data by CoinGecko (https://www.coingecko.com/en/api)
