@@ -33,7 +33,7 @@ cd trade-guard
 ./scripts/demo.sh           # CLI test, web demo, and the web result in the terminal
 ```
 
-### On a computer (macOS, Linux, or Windows with WSL)
+### On Linux (desktop)
 
 1. Install Node.js 20 or newer from [nodejs.org](https://nodejs.org), then check it: `node -v` should print `v20` or higher.
 2. Clone and set up:
@@ -49,7 +49,7 @@ cd trade-guard
 
 Press Enter at the key prompt to skip it and run in keyless mode. Keyless mode works, but it skips the liquidity, GT Score and holder checks. You can add a key later by running `./scripts/setup.sh` again.
 
-On Windows, run these commands in WSL (Ubuntu) or Git Bash. They don't run in plain PowerShell or Command Prompt.
+**Tested on Linux only.** macOS and Windows have not been tested yet. The scripts are bash scripts, so Windows needs WSL or Git Bash. They don't run in PowerShell or Command Prompt. If a script fails on your system, please open an issue.
 
 ### On Termux (Android)
 
