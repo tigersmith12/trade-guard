@@ -1,56 +1,67 @@
 #!/usr/bin/env bash
-# Demo runner for recording. Prints each command before running it, starts the
-# web demo in the background, opens it, then runs the CLI checks.
-# The key is loaded from .env silently and is never printed.
+# The user-facing demo. Run this after ./scripts/termux-deps.sh and ./scripts/setup.sh.
+#   1. runs the offline tests
+#   2. starts the web demo and opens it
+#   3. checks a live swap and a token
+# Press Ctrl+C to stop the web demo.
 set -u
 cd "$(dirname "$0")/.."
 
 PORT="${PORT:-8787}"
-# Example inputs for the recording. Set these to the two verdicts you confirmed live.
-EX1_FROM="${EX1_FROM:-SOL}";  EX1_TO="${EX1_TO:-USDC}";  EX1_AMOUNT="${EX1_AMOUNT:-1}"
-EX2_FROM="${EX2_FROM:-USDC}"; EX2_TO="${EX2_TO:-JUP}";   EX2_AMOUNT="${EX2_AMOUNT:-500}"
+PAUSE="${PAUSE:-3}"
+LOG="${TMPDIR:-/tmp}/trade-guard-web.log"
 
-step() { printf '\n\033[1m$ %s\033[0m\n' "$*"; }
-run()  { step "$*"; "$@"; }
+step() { printf '\n\033[1m== %s ==\033[0m\n' "$1"; }
+show() { printf '\033[2m$ %s\033[0m\n' "$*"; }
 
-if [ ! -f .env ]; then
-  echo "Missing .env. Run: cp .env.example .env   and add your CoinGecko key."
-  exit 1
+# ---- preflight: tell the user what to run instead of failing mysteriously ----
+if ! node -v > /dev/null 2>&1; then
+  echo "Node.js is not working. Run: ./scripts/termux-deps.sh"; exit 1
 fi
-set -a; . ./.env; set +a   # load settings without printing them
+if [ ! -d node_modules ]; then
+  echo "Packages are not installed. Run: ./scripts/termux-deps.sh"; exit 1
+fi
+if [ ! -f .env ]; then
+  echo "No .env file yet. Run: ./scripts/setup.sh"; exit 1
+fi
+set -a; . ./.env; set +a   # loads settings silently; the key is never printed
+if [ -z "${COINGECKO_API_KEY:-}" ]; then
+  echo "No CoinGecko key in .env. Run: ./scripts/setup.sh"; exit 1
+fi
 
-if [ ! -d node_modules ]; then run npm install --no-audit --no-fund; fi
+# ---- 1. tests ----
+step "1/3  Offline tests (no internet needed)"
+show "npm test"
+npm test
+sleep "$PAUSE"
 
-run npm test
-
-step "npm start   (web demo, running in the background)"
-node src/server.js > "${TMPDIR:-/tmp}/trade-guard-web.log" 2>&1 &
+# ---- 2. web demo ----
+step "2/3  Web demo"
+show "npm start"
+node src/server.js > "$LOG" 2>&1 &
 SERVER_PID=$!
 trap 'kill $SERVER_PID 2>/dev/null' EXIT
-
 for _ in $(seq 1 30); do
-  curl -s "http://localhost:$PORT/api/health" > /dev/null 2>&1 && break
+  node -e "fetch('http://localhost:$PORT/api/health').then(()=>process.exit(0)).catch(()=>process.exit(1))" 2>/dev/null && break
   sleep 0.5
 done
-run curl -s "http://localhost:$PORT/api/health"
-echo
-
-step "open http://localhost:$PORT"
+echo "Running at http://localhost:$PORT"
 if command -v termux-open-url > /dev/null 2>&1; then
   termux-open-url "http://localhost:$PORT"
 else
   echo "Open http://localhost:$PORT in your browser."
 fi
-sleep 5
+sleep "$PAUSE"
 
-run node src/cli.js check "$EX1_FROM" "$EX1_TO" "$EX1_AMOUNT" || true
-sleep 3
-run node src/cli.js check "$EX2_FROM" "$EX2_TO" "$EX2_AMOUNT" || true
-sleep 3
-run node src/cli.js token BONK || true
-
-step "exit codes: 0 = ALLOW, 1 = WARN, 2 = BLOCK, 3 = error"
-run node src/cli.js check "$EX1_FROM" "$EX1_TO" "$EX1_AMOUNT" > /dev/null; echo "exit=$?"
+# ---- 3. CLI checks ----
+step "3/3  Command line"
+show "node src/cli.js check SOL USDC 1"
+node src/cli.js check SOL USDC 1
+echo "Exit code: $?   (0 = ALLOW, 1 = WARN, 2 = BLOCK)"
+sleep "$PAUSE"
+show "node src/cli.js token BONK"
+node src/cli.js token BONK
+sleep "$PAUSE"
 
 echo
 echo "Web demo is still running at http://localhost:$PORT. Press Ctrl+C to stop."
