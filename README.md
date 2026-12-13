@@ -33,6 +33,24 @@ cd trade-guard
 ./scripts/demo.sh           # CLI test, web demo, and the web result in the terminal
 ```
 
+### On a computer (macOS, Linux, or Windows with WSL)
+
+1. Install Node.js 20 or newer from [nodejs.org](https://nodejs.org), then check it: `node -v` should print `v20` or higher.
+2. Clone and set up:
+
+```bash
+git clone https://github.com/tigersmith12/trade-guard.git
+cd trade-guard
+./scripts/setup.sh          # installs packages, asks for your CoinGecko key (shown as *), runs the tests
+./scripts/demo.sh           # CLI test, web demo, and the web result in the terminal
+```
+
+3. Open `http://localhost:8787` in your browser. `demo.sh` prints this address; it keeps running until you press Ctrl+C.
+
+Press Enter at the key prompt to skip it and run in keyless mode. Keyless mode works, but it skips the liquidity, GT Score and holder checks. You can add a key later by running `./scripts/setup.sh` again.
+
+On Windows, run these commands in WSL (Ubuntu) or Git Bash. They don't run in plain PowerShell or Command Prompt.
+
 ### On Termux (Android)
 
 ```bash
