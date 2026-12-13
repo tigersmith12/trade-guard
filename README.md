@@ -32,6 +32,15 @@ cd trade-guard
 ./scripts/setup.sh                  # installs, asks for your CoinGecko key (shown as *), runs tests
 ```
 
+### On Termux (Android)
+
+```bash
+./scripts/termux-deps.sh   # installs Node.js, git, curl, nano, libicu and termux-api, then npm packages
+./scripts/setup.sh         # asks for your CoinGecko key and runs the tests
+```
+
+`termux-api` lets `demo.sh` open the browser for you. It also needs the Termux:API app. Without it, open `http://localhost:8787` yourself.
+
 The setup script saves the key to a git-ignored `.env` file with owner-only permissions. You can also do it by hand: `cp .env.example .env`, then add the key to `COINGECKO_API_KEY`.
 
 Environment variables (see `.env.example`):
