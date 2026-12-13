@@ -51,6 +51,37 @@ Press Enter at the key prompt to skip it and run in keyless mode. Keyless mode w
 
 **Tested on Linux only.** macOS and Windows have not been tested yet. The scripts are bash scripts, so Windows needs WSL or Git Bash. They don't run in PowerShell or Command Prompt. If a script fails on your system, please open an issue.
 
+### On Windows (Node only, untested)
+
+This uses Node directly, without the bash scripts. It hasn't been tested on Windows yet.
+
+1. Install Node.js 20 or newer from [nodejs.org](https://nodejs.org). Open a new PowerShell window and check it with `node -v`.
+2. Get the code, either with `git clone https://github.com/tigersmith12/trade-guard.git` or by downloading the ZIP from GitHub and extracting it. Then open that folder:
+
+```powershell
+cd trade-guard
+npm install
+npm test
+```
+
+If PowerShell blocks `npm` with an execution-policy error, run `npm.cmd install` and `npm.cmd test` instead.
+
+3. Set your key for this PowerShell window. The app reads settings from environment variables, not from `.env`, so set them each time you open a new window:
+
+```powershell
+$env:COINGECKO_API_KEY = "YOUR_COINGECKO_API_KEY"
+$env:COINGECKO_PLAN = "pro"
+```
+
+4. Run a check, or start the web demo:
+
+```powershell
+node src/cli.js check SOL USDC 1
+npm start
+```
+
+Then open `http://localhost:8787` in your browser. Press Ctrl+C to stop the web demo. The setup and demo scripts don't run on Windows.
+
 ### On Termux (Android)
 
 ```bash
