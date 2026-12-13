@@ -5,10 +5,17 @@ import { config, resolveMint, TRUSTED_AUTHORITY_MINTS, SYMBOL_BY_MINT } from './
 import { getTokenPrices, getTokenInfo, getTopPools, coingeckoMode, hasOnchainAccess } from './coingecko.js';
 import { getMint, getTop10Share } from './solana.js';
 import { getQuote } from './jupiter.js';
+import { fmtAmount } from './format.js';
 
 const P = () => config.policy;
 const ORDER = { pass: 0, info: 0, unavailable: 0, warn: 1, block: 2 };
-const fmtUsd = (n) => (n == null ? 'n/a' : `$${n >= 1000 ? Math.round(n).toLocaleString('en-US') : n.toPrecision(4)}`);
+// Sub-cent prices (long-tail tokens) would otherwise print as 1.820e-5.
+const fmtUsd = (n) => {
+  if (n == null) return 'n/a';
+  if (n >= 1000) return `$${Math.round(n).toLocaleString('en-US')}`;
+  const p = n.toPrecision(4);
+  return `$${p.includes('e') ? n.toFixed(12).replace(/0+$/, '') : p}`;
+};
 const pct = (n) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
 
 function toUnits(raw, decimals) {
@@ -76,7 +83,8 @@ export async function assessToken(mintInput, { tradeUsd = null, isOutput = true 
   }
 
   const top10 = info?.top10Pct ?? top10Rpc;
-  if (top10 != null) add({ id: 'holder_concentration', status: top10 > P().warnTop10HolderPct && !trusted ? sev('warn') : 'pass', title: `Top 10 holders: ${top10.toFixed(1)}%`, detail: top10 > P().warnTop10HolderPct ? 'Highly concentrated supply; a few wallets can dump on you (pool and exchange wallets are included).' : 'Supply is reasonably distributed.', evidence: info?.top10Pct != null ? info.endpoint : onchain.explorer });
+  if (top10 == null) add({ id: 'holder_concentration', status: 'unavailable', title: 'Holder concentration not checked', detail: 'Neither CoinGecko holder data nor the Solana RPC returned a distribution for this token.', evidence: onchain.explorer });
+  else add({ id: 'holder_concentration', status: top10 > P().warnTop10HolderPct && !trusted ? sev('warn') : 'pass', title: `Top 10 holders: ${top10.toFixed(1)}%`, detail: top10 > P().warnTop10HolderPct ? 'Highly concentrated supply; a few wallets can dump on you (pool and exchange wallets are included).' : 'Supply is reasonably distributed.', evidence: info?.top10Pct != null ? info.endpoint : onchain.explorer });
 
   if (pools?.pools?.length) {
     const deepest = pools.pools[0];
@@ -89,6 +97,12 @@ export async function assessToken(mintInput, { tradeUsd = null, isOutput = true 
     } else add({ id: 'liquidity', status: 'pass', title: `Liquidity ${fmtUsd(total)}`, detail: `Deepest pool: ${deepest.name} (${fmtUsd(deepest.reserveUsd)}).`, evidence: pools.endpoint });
   } else if (!hasOnchainAccess()) {
     add({ id: 'liquidity', status: 'unavailable', title: 'Liquidity not checked', detail: 'Needs a CoinGecko API key (onchain pools endpoint).', evidence: null });
+  } else if (pools) {
+    // The endpoint answered but knows of no pool for this token: there is no
+    // exit liquidity we can verify, so fail closed rather than pass silently.
+    add({ id: 'liquidity', status: sev('block'), title: 'No pool data for this token', detail: 'CoinGecko lists no pools for this mint, so exit liquidity cannot be verified.', evidence: pools.endpoint });
+  } else {
+    add({ id: 'liquidity', status: 'unavailable', title: 'Liquidity not checked', detail: 'The CoinGecko pools endpoint did not respond.', evidence: null });
   }
 
   return { mint, symbol, name: info?.name || null, decimals: onchain.decimals, program: onchain.program, price: priced, checks };
@@ -132,7 +146,7 @@ export async function checkSwap({ from, to, amount, slippageBps }) {
       detail: `You pay ${fmtUsd(inUsd)} and receive ${fmtUsd(outUsd)} at CoinGecko prices.` + (st === 'warn' && dev > 0 ? ' A quote far above market usually means a stale or manipulated price.' : ''),
       evidence: pOut.endpoint, value: dev });
     const fair = inUsd / pOut.usd;
-    checks.push({ id: 'fair_value', status: 'info', title: `Fair output ≈ ${fair.toPrecision(6)} ${outTok.symbol || ''}`.trim(), detail: `Quoted ${outUnits.toPrecision(6)}; worst case after ${slippageBps / 100}% slippage ${minUnits.toPrecision(6)}.`, evidence: pIn.endpoint });
+    checks.push({ id: 'fair_value', status: 'info', title: `Fair output ≈ ${fmtAmount(fair)} ${outTok.symbol || ''}`.trim(), detail: `Quoted ${fmtAmount(outUnits)}; worst case after ${slippageBps / 100}% slippage ${fmtAmount(minUnits)}.`, evidence: pIn.endpoint });
   } else {
     checks.push({ id: 'price_deviation', status: 'block', title: 'Cannot compare to market', detail: [prices[inputMint]?.error, prices[outputMint]?.error].filter(Boolean)[0] || 'One side of the trade has no CoinGecko price.', evidence: quoteUrl });
   }
@@ -142,19 +156,37 @@ export async function checkSwap({ from, to, amount, slippageBps }) {
 
   if (slippageBps > 300) checks.push({ id: 'slippage', status: 'warn', title: `Slippage tolerance ${slippageBps / 100}%`, detail: 'Wide slippage invites sandwich attacks.', evidence: quoteUrl });
 
+  // An unavailable check is about the pair, not each leg, so report it once.
+  const seenUnavailable = new Set();
   const tagged = [
     ...checks,
     ...outTok.checks.map(c => ({ ...c, token: outTok.symbol || 'output' })),
     ...inTok.checks.filter(c => c.status !== 'pass' && c.id !== 'pool_share').map(c => ({ ...c, token: inTok.symbol || 'input' })),
-  ];
+  ].filter(c => {
+    if (c.status !== 'unavailable') return true;
+    if (seenUnavailable.has(c.id)) return false;
+    seenUnavailable.add(c.id);
+    return true;
+  });
   // Pool share is computed against the output token's pool for the trade size.
   const worst = tagged.reduce((w, c) => Math.max(w, ORDER[c.status] ?? 0), 0);
   const verdict = ['ALLOW', 'WARN', 'BLOCK'][worst];
   const reasons = tagged.filter(c => c.status === (verdict === 'BLOCK' ? 'block' : 'warn')).map(c => c.title);
 
+  // Checks that could not run at all. The verdict stands on what did run, but
+  // ALLOW must never read as fully verified when part of the audit was skipped.
+  const unverified = [...tagged.filter(c => c.status === 'unavailable')
+    .reduce((m, c) => m.set(c.id, c.title), new Map()).entries()]
+    .map(([id, title]) => ({ id, title }));
+
+  const base = verdict === 'ALLOW' ? 'Quote matches the market and no token risks were found.' : `${verdict === 'BLOCK' ? 'Blocked' : 'Caution'}: ${reasons.join('; ')}.`;
+  const summary = unverified.length
+    ? `${base} Not verified: ${unverified.map(u => u.title.toLowerCase()).join('; ')} (a CoinGecko API key enables these checks).`
+    : base;
+
   return {
     verdict,
-    summary: verdict === 'ALLOW' ? 'Quote matches the market and no token risks were found.' : `${verdict === 'BLOCK' ? 'Blocked' : 'Caution'}: ${reasons.join('; ')}.`,
+    summary,
     trade: {
       from: { mint: inputMint, symbol: inTok.symbol, amount: Number(amount), usd: inUsd },
       to: { mint: outputMint, symbol: outTok.symbol, quoted: outUnits, minimum: minUnits, usd: outUsd },
@@ -162,7 +194,7 @@ export async function checkSwap({ from, to, amount, slippageBps }) {
     },
     checks: tagged,
     quote,
-    meta: { coingeckoMode: coingeckoMode(), policy: P(), ms: Date.now() - started, checkedAt: new Date().toISOString(), dataAttribution: 'Price and onchain data by CoinGecko (https://www.coingecko.com/en/api)' },
+    meta: { coingeckoMode: coingeckoMode(), unverified, policy: P(), ms: Date.now() - started, checkedAt: new Date().toISOString(), dataAttribution: 'Price and onchain data by CoinGecko (https://www.coingecko.com/en/api)' },
   };
 }
 

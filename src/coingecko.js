@@ -17,6 +17,8 @@ export const hasOnchainAccess = () => Boolean(cg.apiKey);
 const ref = (path) => `https://api.coingecko.com/api/v3/${path}`;
 
 const cache = new Map();
+// Let callers drop memoised lookups, e.g. before a fresh audit or in tests.
+export const clearCache = () => cache.clear();
 async function cgGet(path, ttlMs = 20000) {
   const hit = cache.get(path);
   if (hit && Date.now() - hit.t < ttlMs) return hit.v;

@@ -1,6 +1,6 @@
 {
   "name": "trade-guard",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A pre-trade safety agent for Solana: checks every swap quote against CoinGecko market data and onchain token facts, then allows, warns or blocks.",
   "type": "module",
   "bin": { "trade-guard": "src/cli.js" },
@@ -8,7 +8,7 @@
     "start": "node src/server.js",
     "mcp": "node src/mcp.js",
     "check": "node src/cli.js check",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.js"
   },
   "engines": { "node": ">=20" },
   "license": "MIT",

@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 // MCP server: lets any AI agent (Claude, Cursor, Solana Agent Kit, etc.)
 // call Trade Guard before it signs a swap.
+import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { checkSwap, assessToken } from './guard.js';
 import { guardedSwap } from './swap.js';
 
-const server = new McpServer({ name: 'trade-guard', version: '0.1.0' });
+// Version comes from package.json so the MCP handshake can never drift from the
+// release number (the Agensi listing pins 1.0.0 in its SKILL.md frontmatter).
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const server = new McpServer({ name: 'trade-guard', version });
 const asText = (o) => ({ content: [{ type: 'text', text: JSON.stringify(o, null, 2) }] });
 
 server.tool(
