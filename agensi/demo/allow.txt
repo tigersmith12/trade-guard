@@ -31,4 +31,4 @@ Quote matches the market and no token risks were found.
    SOL / USDC on orca holds $500,000,000.
    ↳ https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/pools?page=1
 
-CoinGecko mode: pro · 42 ms · Price and onchain data by CoinGecko (https://www.coingecko.com/en/api)
+CoinGecko mode: pro · 48 ms · Price and onchain data by CoinGecko (https://www.coingecko.com/en/api)

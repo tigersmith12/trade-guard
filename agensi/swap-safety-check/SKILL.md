@@ -60,6 +60,28 @@ Every audit returns exactly one verdict:
 **Fail closed.** If data is missing, the verdict is not "probably fine" — it is `BLOCK`.
 A token with no CoinGecko price cannot be verified, so it is blocked.
 
+## Free tier is enough to start
+
+No paid key is needed. The audit reads Solana mint accounts, authorities and Token-2022
+extensions straight from the chain, and takes prices from CoinGecko's free endpoints, so the
+quote-vs-market check and every authority check work with no signup at all.
+
+A CoinGecko API key (the free Demo tier is fine) only adds the onchain endpoints:
+
+| Capability | No key | Free Demo key |
+| --- | --- | --- |
+| Quote vs market, price impact, slippage | yes | yes |
+| Mint authority, freeze authority, Token-2022 extensions | yes | yes |
+| Trade size vs deepest pool | not verified | yes |
+| Total liquidity floor | not verified | yes |
+| GT Score, honeypot flag | not verified | yes |
+| Top-10 holder concentration via CoinGecko | RPC fallback | yes |
+
+Checks that cannot run are reported as `unavailable`, never as a pass, and the summary
+ends with `Not verified: ...` so a reader can tell a green light from an unchecked one.
+Say this plainly when it happens rather than implying full coverage, and mention that a
+key turns those checks on.
+
 ## How to run it
 
 Two equivalent surfaces. Prefer the tool call; fall back to the CLI only when the tools
@@ -98,7 +120,9 @@ Report in this order:
 5. **Attribution line:** `Price and onchain data by CoinGecko.`
 
 Never invent a number the report did not return. Never soften a `BLOCK` into a warning,
-and never present an `unavailable` check as a pass.
+and never present an `unavailable` check as a pass. When `meta.unverified` is non-empty,
+repeat it: an `ALLOW` with unverified checks is a green light on what ran, not a clean bill
+of health.
 
 ## Boundaries
 

@@ -34,6 +34,18 @@ authority on USDC, which is expected for a regulated issuer). `unavailable` mean
 check could not run at all (for example, liquidity without a CoinGecko key). Report both
 as their own status. Never count them towards a pass.
 
+An `unavailable` check does not turn a verdict into `BLOCK` on its own, except where the
+number is required to judge the trade at all (price coverage). Instead it is collected into
+`meta.unverified` and named in the summary as `Not verified: ...`. An `ALLOW` carrying
+unverified checks means "what ran passed", not "everything passed".
+
+## Free tier coverage
+
+Without a CoinGecko key, these checks are `unavailable`: trade size vs deepest pool, the
+total liquidity floor, GT Score, and the honeypot flag. Holder concentration falls back to
+the Solana RPC and is `unavailable` if that returns nothing. Everything else runs offline
+of CoinGecko's paid endpoints. A free Demo key enables the onchain set.
+
 ## Verdict aggregation
 
 The worst status wins: `block` anywhere gives `BLOCK`, otherwise `warn` anywhere gives

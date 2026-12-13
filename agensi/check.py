@@ -92,6 +92,7 @@ def main():
     refs = list((SKILL_DIR / "references").glob("*")) if (SKILL_DIR / "references").exists() else []
     check("has at least one reference file", len(refs) >= 1, f"({len(refs)})")
     check("has a README for buyer confidence", (SKILL_DIR / "README.md").exists())
+    check("SKILL.md documents the free tier", "No paid key is needed" in raw or "no paid key" in raw.lower())
 
     # Zip structure.
     check("zip exists (run bash agensi/build.sh)", ZIP.exists())
@@ -112,6 +113,7 @@ def main():
         ("listing/screenshot-1-terminal.png", "cover screenshot"),
         ("listing/screenshot-2-checks.png", "checks table"),
         ("listing/screenshot-3-mcp.png", "MCP screenshot"),
+        ("listing/screenshot-4-free-tier.png", "free-tier screenshot"),
     ]:
         p = ROOT / asset
         check(f"{note} present", p.exists(), asset)
@@ -124,16 +126,20 @@ def main():
         print("SKIP  logo dimensions (Pillow not installed)")
 
     # Demo output in sync with the code.
-    for f in ("demo/allow.txt", "demo/warn.txt", "demo/block.txt", "demo/block.json"):
+    for f in ("demo/allow.txt", "demo/warn.txt", "demo/block.txt", "demo/block.json", "demo/keyless.txt"):
         p = ROOT / f
         ok = p.exists() and p.stat().st_size > 0
         check(f"demo artefact {Path(f).name}", ok)
-    texts = "".join((ROOT / f"demo/{n}").read_text() for n in ("allow.txt", "warn.txt", "block.txt"))
+    texts = "".join((ROOT / f"demo/{n}").read_text()
+                    for n in ("allow.txt", "warn.txt", "block.txt", "keyless.txt"))
     check("no exponent notation in demo output", not re.search(r"\de\+\d", texts))
+    check("free-tier demo names its unverified checks",
+          "Not verified:" in (ROOT / "demo/keyless.txt").read_text())
 
     # Submission copy.
     submit = (ROOT / "SUBMIT.md").read_text()
-    for section in ("Skill name", "Summary", "What it does", "Who it's for", "The request", "The result", "Pricing"):
+    for section in ("Skill name", "Summary", "What it does", "Who it's for", "The request",
+                    "The result", "Pricing", "Do I need to pay for a CoinGecko key"):
         check(f"SUBMIT.md covers {section}", section in submit)
 
     return report()

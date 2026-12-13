@@ -12,6 +12,7 @@ Assets live in this folder:
 | Screenshot 1 | `agensi/listing/screenshot-1-terminal.png` | Step 2, first = cover |
 | Screenshot 2 | `agensi/listing/screenshot-2-checks.png` | Step 2 |
 | Screenshot 3 | `agensi/listing/screenshot-3-mcp.png` | Step 2 |
+| Screenshot 4 | `agensi/listing/screenshot-4-free-tier.png` | Step 2, free tier |
 
 Screenshots are rendered from `agensi/demo/*.txt`, which `agensi/tools/sample-run.mjs`
 produces by running the real audit code. The numbers in the images are real output, so
@@ -52,14 +53,15 @@ Alternative if you want keyword density: `Solana Swap Check: Rug Pull & Slippage
 Audit a Solana swap quote before signing. Compares it to CoinGecko market prices, reads mint and freeze authority plus Token-2022 risks, sizes it against real pool liquidity, and returns ALLOW, WARN or BLOCK with a link to the data behind every number.
 ```
 
-**What it does** (six items, each starts with a verb):
+**What it does** (each starts with a verb):
 
 1. Compares the router's quote against CoinGecko's onchain market price of both tokens, and blocks quotes more than 5% below fair value
 2. Reads the output token's Solana mint account for live mint authority, live freeze authority and dangerous Token-2022 extensions
 3. Sizes the trade against the deepest pool's real liquidity and warns when the trade is a large share of that pool
 4. Screens trust signals: GeckoTerminal GT Score, the honeypot flag and top-10 holder concentration
-5. Fails closed: when it cannot verify a number it returns BLOCK rather than a guess
-6. Returns ALLOW, WARN or BLOCK with an evidence link for every figure, plus exit codes a bot can gate execution on
+5. Runs free with no API key or account: checks it cannot perform are reported as unavailable and named in the summary, never counted as passes
+6. Fails closed: when it cannot verify a number it returns BLOCK rather than a guess, and an ALLOW with unverified checks says so
+7. Returns ALLOW, WARN or BLOCK with an evidence link for every figure, plus exit codes a bot can gate execution on
 
 **Who it's for** (four buyers):
 
@@ -79,6 +81,8 @@ It compares the router's quote to CoinGecko's onchain market price of both legs 
 
 Output is a verdict plus a list of checks, each with a status, a plain-English reason and an evidence link to the endpoint that produced the number, so every figure can be audited. Thresholds are policy, not opinion: all fourteen are configurable per deployment.
 
+It is free to run: no API key and no account are required, and a free CoinGecko Demo key only adds liquidity, trust score and honeypot coverage. Whatever a deployment cannot check is reported as unavailable and named in the summary, so an ALLOW never overstates what was verified.
+
 Where it stops: it does not predict price, it does not give financial advice, and it never signs a transaction unless the user explicitly asked for execution and the audit passed. It covers Solana only.
 ```
 
@@ -94,7 +98,7 @@ Entry points:
 - CLI: npm run check -- SOL BONK 25 (exit 0 ALLOW, 1 WARN, 2 BLOCK, 3 error)
 - HTTP: GET /api/check?from=SOL&to=BONK&amount=25
 
-Setup: npm install, then supply COINGECKO_API_KEY through the environment. A free CoinGecko Demo key works; the Analyst tier adds onchain pools, liquidity and token security data. Without a key the audit degrades to aggregated prices, and liquidity is reported unavailable rather than passed.
+Setup: npm install. COINGECKO_API_KEY is optional. With no key, prices come from CoinGecko's free endpoint and every Solana chain read still works, so quote-vs-market and all authority checks run. A free CoinGecko Demo key turns on the onchain set: pool liquidity, trade-vs-pool sizing, GT Score and honeypot data. Checks that cannot run are reported as unavailable and named in the summary, never counted as passes.
 
 Thresholds: TG_WARN_DEVIATION_PCT, TG_BLOCK_DEVIATION_PCT, TG_WARN_IMPACT_PCT, TG_BLOCK_IMPACT_PCT, TG_WARN_POOL_SHARE_PCT, TG_BLOCK_POOL_SHARE_PCT, TG_MIN_LIQUIDITY_USD, TG_MIN_GT_SCORE and others, all documented in .env.example.
 ```
@@ -158,7 +162,7 @@ liquidity check concrete.
 ## Step 4: Compatibility
 
 ```
-Universal SKILL.md standard. Works in Claude Code, Cursor, Codex CLI, VS Code Copilot and Gemini CLI. Needs Node.js 20+ for the CLI path, or the Trade Guard MCP server for the tool path. Requires a CoinGecko API key for full coverage; without one it runs in a reduced mode and reports liquidity as unavailable rather than guessing. Read-only against your machine: it never writes files and never signs a transaction without explicit approval. It fails closed when data is missing.
+Universal SKILL.md standard. Works in Claude Code, Cursor, Codex CLI, VS Code Copilot and Gemini CLI. Needs Node.js 20+ for the CLI path, or the Trade Guard MCP server for the tool path. Free to run with no API key and no account: a free CoinGecko Demo key only adds liquidity, trust score and honeypot checks, and the ones it cannot run are reported as unavailable rather than passed. Read-only against your machine: it never writes files and never signs a transaction without explicit approval. It fails closed when data is missing.
 ```
 
 ---
@@ -183,16 +187,16 @@ Universal SKILL.md standard. Works in Claude Code, Cursor, Codex CLI, VS Code Co
 
 *Requires:*
 - Node.js 20+ or the Trade Guard MCP server
-- CoinGecko API key (free Demo tier works; Analyst tier adds onchain pools and token security data)
 
 *Optional:*
+- CoinGecko API key, free Demo tier: turns on pool liquidity, trade-vs-pool sizing, GT Score and honeypot checks
 - Your own Solana RPC endpoint (defaults to public mainnet-beta)
 - Solana keypair, only if you enable transaction execution
 
 *Note for buyers:*
 
 ```
-Without a CoinGecko key the audit still runs but cannot see pool liquidity, and it reports that check as unavailable instead of passing it. Execution is off by default and needs both a configured keypair and an explicit --execute flag.
+Works with no API key and no account: prices and all Solana authority checks run out of the box. A free CoinGecko Demo key adds liquidity, trust score and honeypot checks; without it those are reported as unavailable and named in the summary, never counted as passes. Execution is off by default and needs both a configured keypair and an explicit --execute flag.
 ```
 
 *Tools used:* Terminal / Shell, Read Files, Network Access, Environment Variables.
@@ -233,6 +237,9 @@ levels; an aggressive desk can loosen them. The defaults are documented in
 Only indirectly, through the router's reported price impact and a slippage-tolerance check.
 It does not inspect the mempool and does not simulate bundle ordering.
 
+**Do I need to pay for a CoinGecko key?**
+No. It runs with no key and no account. A free Demo key from coingecko.com/en/api adds the onchain checks: pool liquidity, trade-vs-pool sizing, GT Score and honeypot data. Paid tiers only raise rate limits.
+
 **Is this financial advice?**
 No. It reports what the data says about a specific trade and stops.
 
@@ -242,7 +249,7 @@ No. It reports what the data says about a specific trade and stops.
 
 - [ ] `npm test` passes (10 tests)
 - [ ] `bash agensi/build.sh` rebuilds the zip cleanly
-- [ ] Upload the three screenshots in order: terminal report, checks table, MCP JSON
+- [ ] Upload the four screenshots in order: terminal report, checks table, MCP JSON, free tier
 - [ ] Logo uploaded at 512×512
 - [ ] Nothing under "Agensi tools"
 - [ ] Repo has a public URL in Settings: the docs_url points at

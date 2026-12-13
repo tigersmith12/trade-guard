@@ -47,7 +47,12 @@ export async function getTop10Share(mint, supplyRaw) {
     const r = await rpc('getTokenLargestAccounts', [mint, { commitment: 'confirmed' }]);
     const supply = BigInt(supplyRaw);
     if (supply === 0n) return null;
-    const top = (r?.value || []).slice(0, 10).reduce((s, a) => s + BigInt(a.amount), 0n);
+    const accounts = (r?.value || []).filter((a) => a && a.amount != null);
+    // No accounts means we learned nothing. Returning 0 here would render as
+    // "supply is reasonably distributed", which is a false pass on a safety
+    // signal, so report the gap instead.
+    if (accounts.length === 0) return null;
+    const top = accounts.slice(0, 10).reduce((s, a) => s + BigInt(a.amount), 0n);
     return Number((top * 10000n) / supply) / 100;
   } catch {
     return null; // Public RPC often refuses this call for very large tokens

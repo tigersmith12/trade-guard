@@ -304,8 +304,23 @@ def shot_mcp():
     print("screenshot-3-mcp.png")
 
 
+def shot_keyless():
+    """The free-tier run: no API key, and what it says it could not check."""
+    dpi = 2
+    W = int(980 * dpi)
+    img = Image.new("RGB", (W, int(1200 * dpi)), BG)
+    d = ImageDraw.Draw(img)
+    y = header(img, d, W, dpi, "Works with no API key",
+               "Free tier: chain checks and prices run; anything unverified says so")
+    y = terminal_panel(img, d, int(40 * dpi), y, W - int(80 * dpi), dpi,
+                       "trade-guard check SOL BONK 0.5  (no key)", parse_demo("keyless.txt"))
+    crop_bottom(img).save(OUT / "screenshot-4-free-tier.png")
+    print("screenshot-4-free-tier.png")
+
+
 if __name__ == "__main__":
     logo()
     shot_terminal()
     checks_table()
     shot_mcp()
+    shot_keyless()

@@ -18,6 +18,8 @@ AI trading agents and Telegram bots on Solana sign swaps without a second opinio
 
 It ships as an MCP server, a CLI, an HTTP API and a web demo, so it drops into Claude, Cursor, Solana Agent Kit or any custom bot.
 
+It runs with no API key and no account. Prices come from CoinGecko's free endpoint and every Solana chain read works out of the box, so the quote-vs-market check and all authority checks run immediately. A free CoinGecko Demo key adds the onchain set: pool liquidity, trade-vs-pool sizing, GT Score and honeypot data. Checks that cannot run are reported as `unavailable` and named in the summary — never counted as passes.
+
 ## Quick start
 
 ```bash

@@ -31,4 +31,4 @@ Caution: Freeze authority is live; GT Score 22/100; Top 10 holders: 61.0%.
    SOL / BONK on raydium holds $58,000.
    ↳ https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/pools?page=1
 
-CoinGecko mode: pro · 1 ms · Price and onchain data by CoinGecko (https://www.coingecko.com/en/api)
+CoinGecko mode: pro · 2 ms · Price and onchain data by CoinGecko (https://www.coingecko.com/en/api)

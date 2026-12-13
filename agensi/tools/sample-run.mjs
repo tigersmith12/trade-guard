@@ -56,9 +56,18 @@ globalThis.fetch = async (url, opts = {}) => {
     });
   }
 
+  if (url.includes('/simple/token_price/solana')) {
+    const m = new URL(url).searchParams.get('contract_addresses');
+    return json({ [m]: { usd: world.prices[m] } });
+  }
+
   if (url.includes('/onchain/simple/networks/solana/token_price/')) {
     const addrs = url.split('token_price/')[1].split('?')[0].split(',');
     return json({ data: { attributes: { token_prices: Object.fromEntries(addrs.map((a) => [a, String(world.prices[a])])) } } });
+  }
+
+  if (!KEYED && (url.includes('/info') || url.includes('/pools?'))) {
+    throw new Error(`no onchain endpoints without a key: ${url}`);
   }
 
   if (url.includes('/tokens/') && url.includes('/info')) {
@@ -85,23 +94,29 @@ globalThis.fetch = async (url, opts = {}) => {
         supply: String(10n ** BigInt(world.decimals[m]) * 1000000n),
       } } } } } });
     }
-    if (body.method === 'getTokenLargestAccounts') return json({ result: { value: [] } });
+    if (body.method === 'getTokenLargestAccounts') {
+      if (!KEYED) return json({ result: { value: [] } });
+      return json({ result: { value: [] } });
+    }
   }
 
   throw new Error(`Unmocked fetch: ${url}`);
 };
 
-process.env.COINGECKO_API_KEY = 'fixture-key';
-process.env.COINGECKO_PLAN = 'pro';
+const KEYED = process.env.SAMPLE_KEYLESS !== '1';
+process.env.COINGECKO_API_KEY = KEYED ? 'fixture-key' : '';
+process.env.COINGECKO_PLAN = KEYED ? 'pro' : '';
 process.env.NO_COLOR = '1';
 
 const { checkSwap } = await import('../../src/guard.js');
 const { renderReport } = await import('../../src/format.js');
 
-const scenarios = [
+const scenarios = KEYED ? [
   { file: 'allow.txt', cmd: 'trade-guard check SOL USDC 1', args: { from: 'SOL', to: 'USDC', amount: 1 }, dev: -0.0014, note: 'Fair quote on a blue-chip pair: ALLOW.' },
-  { file: 'warn.txt', cmd: 'trade-guard check SOL BONK 0.5', args: { from: 'SOL', to: 'BONK', amount: 0.5 }, dev: -0.006, note: 'Long-tail token with a live freeze authority and concentrated supply: WARN.' },
+  { file: 'warn.txt', cmd: 'trade-guard check SOL BONK 0.5', args: { from: 'SOL', to: 'BONK', amount: 0.5 }, dev: -0.006, note: 'Long-tail token with a live freeze authority: WARN.' },
   { file: 'block.txt', cmd: 'trade-guard check SOL BONK 50', args: { from: 'SOL', to: 'BONK', amount: 50 }, dev: -0.004, note: 'Trade too large for the pool: BLOCK.' },
+] : [
+  { file: 'keyless.txt', cmd: 'trade-guard check SOL BONK 0.5   # no API key', args: { from: 'SOL', to: 'BONK', amount: 0.5 }, dev: -0.006, note: 'Free tier: what runs, and what it says it could not check.' },
 ];
 
 for (const s of scenarios) {

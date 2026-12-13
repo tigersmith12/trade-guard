@@ -23,6 +23,7 @@ function baseWorld() {
     pools: { [SOL]: 50_000_000, [USDC]: 80_000_000, [RUG]: 40_000 },
     outAmount: null,  // set per test
     impact: '0.0005',
+    emptyMarket: false, // CoinGecko answers, but with no info and no pools
   };
 }
 
@@ -36,6 +37,9 @@ globalThis.fetch = async (url, opts = {}) => {
   if (url.includes('/onchain/simple/networks/solana/token_price/')) {
     const addrs = url.split('token_price/')[1].split('?')[0].split(',');
     return json({ data: { attributes: { token_prices: Object.fromEntries(addrs.map(a => [a, String(world.prices[a])])) } } });
+  }
+  if (world.emptyMarket && (url.includes('/info') || url.includes('/pools?'))) {
+    return json({ data: url.includes('/info') ? { attributes: null } : [] });
   }
   if (url.includes('/info')) {
     const m = url.split('/tokens/')[1].split('/')[0];
@@ -60,7 +64,11 @@ const { checkSwap, toRaw, toUnits } = await import('../src/guard.js');
 const { fmtAmount, renderReport } = await import('../src/format.js');
 const statusOf = (r, id) => r.checks.find(c => c.id === id)?.status;
 
-beforeEach(() => { world = baseWorld(); });
+const { clearCache } = await import('../src/coingecko.js');
+
+// The CoinGecko client memoises responses for 20s, which would leak one test's
+// fixtures into the next. Start every test from a cold cache.
+beforeEach(() => { world = baseWorld(); clearCache(); });
 
 test('unit conversion is exact', () => {
   assert.equal(toRaw('1.5', 9), 1_500_000_000n);
@@ -133,4 +141,46 @@ test('rendered report is readable for a long-tail token', async () => {
   const out = renderReport(r);
   assert.ok(!/e\+\d/.test(out), `exponent notation leaked into the report:\n${out}`);
   assert.match(out, /^(ALLOW|WARN|BLOCK)\b/m);
+});
+
+test('missing holder data is unavailable, never a pass', async () => {
+  // Regression: an empty getTokenLargestAccounts response used to return 0%,
+  // which rendered as "supply is reasonably distributed".
+  const { getTop10Share } = await import('../src/solana.js');
+  assert.equal(await getTop10Share('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', '1000000'), null);
+
+  world.outAmount = String(10000 * 1e6);
+  world.emptyMarket = true;
+  const r = await checkSwap({ from: 'SOL', to: RUG, amount: 1 });
+  const c = r.checks.find(x => x.id === 'holder_concentration');
+  assert.ok(c, 'holder_concentration check is present');
+  assert.equal(c.status, 'unavailable');
+});
+
+test('no pool coverage blocks instead of passing silently', async () => {
+  world.outAmount = String(10000 * 1e6);
+  world.emptyMarket = true;
+  const r = await checkSwap({ from: 'SOL', to: RUG, amount: 1 });
+  const liq = r.checks.find(x => x.id === 'liquidity');
+  assert.ok(liq, 'liquidity check is present even with no pool data');
+  assert.equal(liq.status, 'block');
+  assert.equal(r.verdict, 'BLOCK');
+});
+
+test('summary names checks that could not run', async () => {
+  // With holder data missing, the verdict stands on what ran, but the summary
+  // must say the concentration check was skipped rather than imply full coverage.
+  world.outAmount = String(10000 * 1e6);
+  world.emptyMarket = true;
+  const r = await checkSwap({ from: 'SOL', to: RUG, amount: 1 });
+  assert.match(r.summary, /Not verified:/);
+  assert.ok(r.meta.unverified.some(u => u.id === 'holder_concentration'));
+});
+
+test('a clean trade still ALLOWs with data, and says nothing unverified', async () => {
+  world.outAmount = String(100 * 1e6 * 0.999);
+  const r = await checkSwap({ from: 'SOL', to: 'USDC', amount: 1 });
+  assert.equal(r.verdict, 'ALLOW');
+  assert.deepEqual(r.meta.unverified, []);
+  assert.doesNotMatch(r.summary, /Not verified:/);
 });

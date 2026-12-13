@@ -12,10 +12,11 @@ cp .env.example .env      # add a CoinGecko API key
 export $(grep -v '^#' .env | xargs)
 ```
 
-The CoinGecko key is the only credential. It is read from the environment, never from a
-file the agent writes and never from the chat. Without a key the tool still runs in a
-reduced mode (aggregated prices only, heavily rate-limited) and reports liquidity as
-`unavailable`.
+The CoinGecko key is optional. It is read from the environment, never from a file the agent
+writes and never from the chat. With no key the audit still runs: prices come from
+CoinGecko's free endpoint and all onchain chain reads still work, while liquidity, GT Score
+and honeypot come back `unavailable` and are named in the summary. A free Demo key from
+coingecko.com/en/api turns those checks on.
 
 ## Run a check
 

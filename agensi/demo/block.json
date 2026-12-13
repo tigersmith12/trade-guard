@@ -92,6 +92,7 @@
   ],
   "meta": {
     "coingeckoMode": "pro",
+    "unverified": [],
     "policy": {
       "warnDeviationPct": 1.5,
       "blockDeviationPct": 5,
@@ -105,7 +106,7 @@
       "defaultSlippageBps": 50
     },
     "ms": 1,
-    "checkedAt": "2026-12-13T00:52:52.068Z",
+    "checkedAt": "2026-12-13T01:25:45.753Z",
     "dataAttribution": "Price and onchain data by CoinGecko (https://www.coingecko.com/en/api)"
   }
 }
