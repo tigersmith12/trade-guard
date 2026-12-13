@@ -2,7 +2,8 @@
 # The demo, in order:
 #   1. CLI-only test   (offline tests, then a live check from the command line)
 #   2. Web test        (start the web demo, open it, and call its API)
-#   3. Web output      (print the web result in the terminal, then stop)
+#   3. Web output      (print the web result in the terminal)
+# The web demo keeps running afterwards so you can test the site. Press Ctrl+C to stop.
 # Run after ./scripts/termux-deps.sh and ./scripts/setup.sh.
 set -u
 cd "$(dirname "$0")/.."
@@ -65,4 +66,6 @@ node -e "
 })();" "$BASE/api/check?from=SOL&to=USDC&amount=1"
 
 echo
-echo "Done. The web demo stops when this script ends."
+echo "Web demo is running at $BASE. Test it in your browser."
+echo "Press Ctrl+C here when you are finished."
+wait "$SERVER_PID"
