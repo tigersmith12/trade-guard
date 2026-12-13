@@ -111,6 +111,20 @@ public/index.html  web demo
 test/           offline tests with fixtures (ALLOW, WARN, BLOCK cases)
 ```
 
+## Publish as an agent skill (Agensi)
+
+`agensi/` holds an upload-ready Agent Skill listing for the Agensi marketplace:
+
+```bash
+bash agensi/build.sh        # → agensi/swap-safety-check.zip
+```
+
+The zip is a single `swap-safety-check/` folder with `SKILL.md` plus `references/`, text
+only, well inside Agensi's 100 file / 5 MB limits. `agensi/SUBMIT.md` has the listing copy
+(name, summary, category, tags, keywords, use cases, long description) to paste into
+https://www.agensi.io/dashboard/submit. The skill wraps the same checks documented above
+and declares every network host it touches in its frontmatter.
+
 ## Safety notes
 
 - Keys are read from the environment only. `.env` and keypair files are git-ignored. Never commit them.
