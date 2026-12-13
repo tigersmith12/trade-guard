@@ -140,19 +140,37 @@ node src/cli.js check USDC JUP 500 && ./my-bot-executes-swap.sh
 
 ### Sample output
 
-```
-<VERDICT>  <amount> <FROM> → <quoted amount> <TO>
-<one-line summary>
+Real output from `node src/cli.js check SOL USDC 1` on a phone (Termux), December 13, 2026. Prices change, so your numbers will differ. URLs are shortened here.
 
- ✔ [TO] Priced by CoinGecko
- ▲ [TO] <check title>
-   <detail>
-   ↳ <CoinGecko or Solana explorer link>
-...
-CoinGecko mode: pro · <ms> ms · Price and onchain data by CoinGecko
 ```
+ALLOW  1 SOL → 58.0133 USDC
+Quote matches the market and no token risks were found.
 
-Run `npm run check -- <FROM> <TO> <amount>` to fill in a real example before submitting.
+ ✔ Quote vs market: -0.33%
+   You pay $58.18 and receive $57.99 at CoinGecko prices.
+   ↳ https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/…
+ ℹ Fair output ≈ 58.2049 USDC
+   Quoted 58.0133; worst case after 0.5% slippage 57.7233.
+ ✔ Router price impact 0.001%
+   Route: BisonFi.
+ ✔ [USDC] Priced by CoinGecko
+   USDC = $0.9996 (coingecko-onchain).
+ ℹ [USDC] Mint authority is live
+   Expected for a regulated stablecoin issuer (BJE5MM…).
+ ℹ [USDC] Freeze authority is live
+   Expected for a regulated stablecoin issuer.
+ ✔ [USDC] GT Score 79/100
+   CoinGecko/GeckoTerminal trust score is healthy.
+ ✔ [USDC] Top 10 holders: 42.9%
+   Supply is reasonably distributed.
+ ✔ [USDC] Trade is 0.00% of deepest pool
+   MONERO / USDC on raydium-clmm holds $5,939,716,326.
+ ℹ [SOL] Top 10 holders: 59.5%
+   Highly concentrated supply; a few wallets can dump on you (pool and exchange wallets are included).
+
+CoinGecko mode: pro · 4600 ms · Price and onchain data by CoinGecko (https://www.coingecko.com/en/api)
+Exit code: 0   (0 = ALLOW, 1 = WARN, 2 = BLOCK, 3 = error)
+```
 
 ### Use it from an AI agent (MCP)
 
