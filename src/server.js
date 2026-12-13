@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { checkSwap, assessToken } from './guard.js';
 import { guardedSwap } from './swap.js';
 import { coingeckoMode } from './coingecko.js';
+import { SYMBOL_BY_MINT } from './config.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -24,6 +25,7 @@ http.createServer(async (req, res) => {
   const q = Object.fromEntries(url.searchParams);
   try {
     if (url.pathname === '/api/health') return send(res, 200, { ok: true, coingeckoMode: coingeckoMode() });
+    if (url.pathname === '/api/tokens') return send(res, 200, Object.entries(SYMBOL_BY_MINT).map(([mint, symbol]) => ({ symbol, mint })));
     if (url.pathname === '/api/check') {
       const r = await checkSwap({ from: q.from, to: q.to, amount: q.amount, slippageBps: q.slippage });
       delete r.quote;

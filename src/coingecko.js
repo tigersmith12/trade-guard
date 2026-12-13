@@ -16,10 +16,23 @@ export const hasOnchainAccess = () => Boolean(cg.apiKey);
 // Public, key-free reference for an evidence link (never includes the key).
 const ref = (path) => `https://api.coingecko.com/api/v3/${path}`;
 
+// In-memory TTL cache so repeated checks of the same token don't re-spend credits.
 const cache = new Map();
+// Simple rate limiter: spaces outbound CoinGecko calls at least N ms apart
+// (default 250 ms, i.e. at most ~4 req/s). Override with COINGECKO_MIN_INTERVAL_MS.
+const MIN_GAP_MS = Math.max(0, Number(process.env.COINGECKO_MIN_INTERVAL_MS ?? 250));
+let nextSlot = 0;
+async function throttle() {
+  const now = Date.now();
+  const wait = Math.max(0, nextSlot - now);
+  nextSlot = Math.max(now, nextSlot) + MIN_GAP_MS;
+  if (wait) await new Promise(r => setTimeout(r, wait));
+}
+
 async function cgGet(path, ttlMs = 20000) {
   const hit = cache.get(path);
   if (hit && Date.now() - hit.t < ttlMs) return hit.v;
+  await throttle();
   const v = await getJson(`${BASE}/${path}`, { headers: HEADERS, retries: 2 });
   cache.set(path, { t: Date.now(), v });
   return v;
