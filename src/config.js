@@ -8,8 +8,12 @@ const num = (name, fallback) => {
 export const config = {
   coingecko: {
     apiKey: process.env.COINGECKO_API_KEY || '',
-    // "pro" (Analyst/Lite/hackathon keys), "demo" (free Demo keys) or "public" (no key)
-    plan: (process.env.COINGECKO_PLAN || (process.env.COINGECKO_API_KEY ? 'pro' : 'public')).toLowerCase(),
+    // "pro" (Analyst/Lite/hackathon keys), "demo" (free Demo keys) or "public" (no key).
+    // Without a key the plan is always "public", so a copied .env.example with
+    // COINGECKO_PLAN=pro and an empty key still works (no pro-host call without a key).
+    plan: process.env.COINGECKO_API_KEY
+      ? (process.env.COINGECKO_PLAN || 'pro').toLowerCase()
+      : 'public',
   },
   solanaRpc: process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com',
   jupiterBase: process.env.JUPITER_API_URL || 'https://lite-api.jup.ag/swap/v1',
