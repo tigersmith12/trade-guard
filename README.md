@@ -22,22 +22,25 @@ AI trading agents and Telegram bots on Solana sign swaps without a second opinio
 
 It ships as a CLI, an HTTP API, a web demo and an MCP server, so it can be used from Claude, Cursor, Solana Agent Kit or a custom bot.
 
-## Setup
+## Getting started
 
 Requires Node 20 or newer.
 
 ```bash
 git clone https://github.com/tigersmith12/trade-guard.git
 cd trade-guard
-./scripts/setup.sh                  # installs, asks for your CoinGecko key (shown as *), runs tests
+./scripts/setup.sh          # installs packages, asks for your CoinGecko key (shown as *), runs the tests
+./scripts/demo.sh           # CLI test, web demo, and the web result in the terminal
 ```
 
 ### On Termux (Android)
 
 ```bash
-./scripts/termux-deps.sh   # 1. installs Node.js, git, curl, nano, libicu, termux-api and the npm packages
-./scripts/setup.sh         # 2. asks for your CoinGecko key (shown as *) and runs the tests
-./scripts/demo.sh          # 3. runs the tests, starts the web demo, and checks a swap and a token
+git clone https://github.com/tigersmith12/trade-guard.git trade-guard
+cd trade-guard
+./scripts/termux-deps.sh    # installs Node.js, git, curl, nano, libicu, termux-api and the npm packages
+./scripts/setup.sh          # asks for your CoinGecko key (shown as *) and runs the tests
+./scripts/demo.sh           # CLI test, web demo, and the web result in the terminal
 ```
 
 Press Ctrl+C to stop the web demo. `termux-api` lets `demo.sh` open the browser for you; it also needs the Termux:API app. Without it, open `http://localhost:8787` yourself. If a step is missing, `demo.sh` tells you which script to run.
